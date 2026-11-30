@@ -40,6 +40,9 @@ class RestaurantLike(models.Model):
     restaurant=models.ForeignKey(Restaurant,on_delete=models.CASCADE)
     created_at=models.DateTimeField(auto_now=True)
 
+    class Meta:
+        unique_together = ('user','restaurant')
+
 # MenuItemLike
 class MenuItemLike(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE)

@@ -1,23 +1,30 @@
 from rest_framework import serializers
 from restaurants.models import*
-
-# Restaurant
-class RestaurantSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Restaurant
-        fields = '__all__'
+from django.db.models import Count
 
 # MenuItem
 class MenuItemSerializer(serializers.ModelSerializer):
-    restaurant = RestaurantSerializer(read_only=True)
-    restaurant_id = serializers.PrimaryKeyRelatedField(queryset=Restaurant.objects.all(),source='restaurant', write_only=True)
 
-    #by using name through
-    # restaurant_name = serializers.SlugRelatedField(queryset=Restaurant.objects.all(), slug_field='name',source='restaurant',write_only=True)
+    restaurant_id = serializers.PrimaryKeyRelatedField(queryset=Restaurant.objects.all(),source='restaurant',write_only=True)
+    menu_item_like_count = serializers.SerializerMethodField()
 
+    def get_menu_item_like_count(self, obj):
+        return MenuItemLike.objects.filter(menu_item=obj).count()
     class Meta:
-        model=MenuItem
-        fields='__all__'
+        model = MenuItem
+        fields = '__all__'
+
+# Restaurant
+class RestaurantSerializer(serializers.ModelSerializer):
+
+    menu_items = MenuItemSerializer(source='menuitem_set',many=True,read_only=True)
+    restaurant_like_count = serializers.SerializerMethodField()
+
+    def get_restaurant_like_count(self, obj):
+        return RestaurantLike.objects.filter(restaurant=obj).count()
+    class Meta:
+        model = Restaurant
+        fields = '__all__'
 
 # RestaurantLike
 class RestaurantLikeSerializer(serializers.ModelSerializer):
