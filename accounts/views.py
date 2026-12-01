@@ -1,16 +1,18 @@
-from django.shortcuts import render
-from .serializers import (RegisterSerializer,ProfileSerializer,ChangePasswordSerializer,ForgotPasswordSerializer,ResetPasswordSerializer)
-from django.contrib.auth.models import User
-
-from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+from django.contrib.auth.models import User
 from rest_framework import status
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from .models import Profile
-from django.contrib.auth.tokens import default_token_generator
+from .serializers import*
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from django.contrib.auth.password_validation import validate_password
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.exceptions import AuthenticationFailed
+from django.utils.http import urlsafe_base64_encode
+from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode,  urlsafe_base64_decode
 from django.core.mail import send_mail
+from django.contrib.auth.tokens import default_token_generator
 from django.conf import settings
 
 
@@ -26,12 +28,15 @@ class RegisterView(APIView):
 
             serializer.save()
 
-            return Response({"message": "Registeration successful.", "data": serializer.data}, status=status.HTTP_201_CREATED)
+            return Response({"message": "User registered successfully","data": serializer.data},status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-#Add
 
+
+
+
+#profile
 class ProfileView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -42,135 +47,136 @@ class ProfileView(APIView):
 
         return Response(serializer.data,status=status.HTTP_200_OK)
 
-
     def patch(self, request):
 
-        Profile.objects.get_or_create(user=request.user)
-
-        serializer = ProfileSerializer(request.user, data=request.data,partial=True)
+        serializer = ProfileSerializer(request.user, data=request.data, partial= True)
 
         if serializer.is_valid():
-
             serializer.save()
 
-            return Response({
-                "message": "Profile updated successfully",
-                "data": serializer.data
-            }, status=status.HTTP_200_OK)
+            return Response(serializer.data)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+ 
 
 
 
-class ChangePasswordView(APIView):
+
+class LogoutView(APIView):
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
 
-        serializer = ChangePasswordSerializer(data=request.data)
+        try:
 
-        if serializer.is_valid():
+            refresh_token = request.data.get('refresh')
 
-            user = request.user
+            if not refresh_token:
+                return Response({"error": "Refresh token is required"},status=status.HTTP_400_BAD_REQUEST)
 
-            if not user.check_password(serializer.validated_data['old_password']):
+            token = RefreshToken(refresh_token)
 
-                return Response({"error": "old password is incorrect"}, status= status.HTTP_400_BAD_REQUEST)
+            token.blacklist()
 
-            user.set_password(serializer.validated_data['new_password'])
+            return Response({"message": "Logout successful"},status=status.HTTP_200_OK)
 
-            user.save()
+        except Exception:
 
-            return Response({"message": "Password changed successfully"}, status= status.HTTP_200_OK)
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
+            return Response(
+                {"error": "Invalid or expired refresh token"},status=status.HTTP_400_BAD_REQUEST)    
 
 
+# Forgot Password    
 class ForgotPasswordView(APIView):
 
     permission_classes = [AllowAny]
 
     def post(self, request):
 
-        serializer =  ForgotPasswordSerializer(data= request.data)
+        serializer = ForgotPasswordSerializer(
+            data=request.data
+        )
 
         if serializer.is_valid():
 
             email = serializer.validated_data['email']
 
-            user = User.objects.filter(email__iexact=email, is_active = True).first()
+            user = User.objects.get(email__iexact=email)
 
-            if user:
+            # Generate UID
+            uid = urlsafe_base64_encode(
+                force_bytes(user.pk)
+            )
 
-                uid  = urlsafe_base64_encode(force_bytes(user.pk))
+            # Generate token
+            token = default_token_generator.make_token(user)
 
-                token = default_token_generator.make_token(user)
+            # Create reset message
+            subject = "Password Reset Request"
 
-                reset_link = (f"http://localhost:3000/reset-password/"
-                              f"?uid={uid}&token={token}")
+            message = f"""
+Hello {user.username},
 
-                send_mail(subject="Password Reset",
-                    message=f"Click here to reset your password: {reset_link}",
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],)
+You requested a password reset.
+
+Your UID is: {uid}
+
+Your Reset Token is: {token}
+
+Use these details to reset your password.
+
+If you did not request this, ignore this email.
+"""
+
+            # Send email
+            send_mail(
+                subject,
+                message,
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=False
+            )
 
             return Response(
                 {
-                    "message": "If the email is registered, password reset instructions will be sent."
+                    "message": "Password reset email sent successfully."
                 },
                 status=status.HTTP_200_OK
             )
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
 
-
-
+# Reset Password
 class ResetPasswordView(APIView):
 
     permission_classes = [AllowAny]
 
     def post(self, request):
-        Profile.objects.get_or_create(user=request.user)
 
-        serializer = ResetPasswordSerializer(data=request.data)
+        serializer = ResetPasswordSerializer(
+            data=request.data
+        )
 
         if serializer.is_valid():
 
-            uid = serializer.validated_data['uid']
-            token = serializer.validated_data['token']
-
-            try:
-
-                user_id = urlsafe_base64_decode(uid).decode()
-
-                user = User.objects.get(pk=user_id, is_active=True)
-
-            except (ValueError, TypeError, User.DoesNotExist):
-                return Response(
-                    {"error": "Invalid reset link"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            if not default_token_generator.check_token(user, token):
-
-                return Response({"error": "Invalid or expired token"},status=status.HTTP_400_BAD_REQUEST)
-
-            user.set_password(
-                serializer.validated_data['new_password']
-            )
-
-            user.save()
+            serializer.save()
 
             return Response(
                 {
-                    "message": "Password reset successfully"
+                    "message": "Password reset successfully."
                 },
                 status=status.HTTP_200_OK
             )
 
-        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
-    
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
 

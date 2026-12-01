@@ -1,113 +1,131 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
-from .models import Profile
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_decode
+
 
 
 
 class RegisterSerializer(serializers.ModelSerializer):
 
-    contact_number = serializers.CharField(required=False,allow_blank=True)
-
-    profile_image = serializers.ImageField(required=False,allow_null=True)
-
-    password = serializers.CharField(write_only=True,validators=[validate_password])
-
-    confirm_password = serializers.CharField(write_only=True)
-
-
+    password = serializers.CharField(write_only=True,required=True)  
 
     class Meta:
         model = User
-        fields = ['id','username','first_name','last_name','email','contact_number','profile_image','password','confirm_password']
-
-
-    def validate_email(self, value):
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("Email already registered.")
-        return value
-
-    def validation(self,data):
-        if data['password'] != data['confirm_password']:
-            raise serializers.ValidationError(
-                {"confirm_password": "password do not match."}
-            )
-        return data
-
-
-
+        fields = ('id','username','email','password')   
 
     def create(self, validated_data):
-
-        contact_number = validated_data.pop('contact_number', '')
-
-        profile_image = validated_data.pop('profile_image', None)
-
-        validated_data.pop('confirm_password')
-
-        password = validated_data.pop('password')
-
-        user = User.objects.create_user(password=password, **validated_data)
-
-        Profile.objects.create(user=user, contact_number=contact_number, profile_image=profile_image)
+        user = User.objects.create_user(
+            validated_data['username'],
+            validated_data['email'],
+            validated_data['password'],
+        )
 
         return user
 
 
-
-
 class ProfileSerializer(serializers.ModelSerializer):
 
-    contact_number = serializers.CharField(source='profile.contact_number',read_only=True)
-
-    profile_image = serializers.ImageField(source='profile.profile_image',read_only=True)
-
     class Meta:
-            model= User
-            fields = ['id','username','first_name','last_name','email','contact_number','profile_image']
-            read_only_fields =['id','username']
+        model = User
 
+        fields = ['id','username','email']
 
 
 
 class ChangePasswordSerializer(serializers.Serializer):
 
-    old_password = serializers.CharField(write_only=True)
+    old_password = serializers.CharField(
+        required=True
+    )
 
-    new_password = serializers.CharField(write_only=True, validators=[validate_password])
-
-    confirm_password = serializers.CharField(write_only=True)
-
-    def validate(self, data):
-
-        if data['new_password'] != data['confirm_password']:
-            raise serializers.ValidationError({"confirm_password": "password do not match."})
-
-        return data
+    new_password = serializers.CharField(
+        required=True
+    )        
 
 
-
-
+# Forgot Password
 class ForgotPasswordSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
 
+    def validate_email(self, value):
+
+        user = User.objects.filter(
+            email__iexact=value
+        ).first()
+
+        if not user:
+            raise serializers.ValidationError(
+                "User with this email does not exist."
+            )
+
+        return value
 
 
-
+# Reset Password
 class ResetPasswordSerializer(serializers.Serializer):
 
     uid = serializers.CharField()
 
     token = serializers.CharField()
 
-    new_password = serializers.CharField(write_only=True, validators=[validate_password])
+    new_password = serializers.CharField(
+        write_only=True
+    )
 
-    confirm_password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(
+        write_only=True
+    )
 
-    def validate(self, data):
+    def validate(self, attrs):
 
-        if data['new_password'] != data['confirm_password']:raise serializers.ValidationError("Passwords do not match")
+        # Check both passwords
+        if attrs['new_password'] != attrs['confirm_password']:
 
-        return data
-    
+            raise serializers.ValidationError(
+                "Passwords do not match."
+            )
+
+        # Validate password strength
+        validate_password(attrs['new_password'])
+
+        # Decode UID
+        try:
+            uid = urlsafe_base64_decode(
+                attrs['uid']
+            ).decode()
+
+            user = User.objects.get(pk=uid)
+
+        except (ValueError, TypeError, User.DoesNotExist):
+
+            raise serializers.ValidationError(
+                "Invalid user ID."
+            )
+
+        # Verify token
+        if not default_token_generator.check_token(
+            user, attrs['token']
+        ):
+
+            raise serializers.ValidationError(
+                "Invalid or expired reset token."
+            )
+
+        attrs['user'] = user
+
+        return attrs
+
+    def save(self):
+
+        user = self.validated_data['user']
+
+        user.set_password(
+            self.validated_data['new_password']
+        )
+
+        user.save()
+
+        return user

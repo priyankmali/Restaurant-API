@@ -47,8 +47,10 @@ INSTALLED_APPS = [
     'restaurants', # new app
     'rest_framework',
     'rest_framework_simplejwt',
-    'rest_framework.authtoken',
+    'rest_framework_simplejwt.token_blacklist',
 ]
+
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -128,40 +130,30 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
-
-
+#JWT configuration
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATICATION_CLASSES': [
+
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+
     ],
 
-    'DEFAULT_PERMISSION_CLASSES': [        
-        
-        'rest_framework.permissions.IsAuthenticated'
+    'DEFAULT_PERMISSION_CLASSES': [
+
+        'rest_framework.permissions.IsAuthenticated',
+
     ],
+
 }
-
-
-SIMPLE_JWT = {
-    ' ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
-
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-}
-
-
-# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-
-# DEFAULT_FROM_EMAIL = 'admin@restaurant.com'
-
 
 MEDIA_URL ='/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
+
+#Email configuration
+# Email Configuration
+
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+DEFAULT_FROM_EMAIL = 'yadavbhumika98@gmail.com'
