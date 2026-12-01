@@ -13,7 +13,7 @@ urlpatterns=[
 
     # RestaurantLike
     path('getPostRestaurantLike/',getPostRestaurantLike.as_view(),name='getPostRestaurantLike'),
-    path('gByIDPuPatDel_RestaurantLike/<int:id/',gByIDPuPatDel_RestaurantLike.as_view(),name='gByIDPuPatDel_RestaurantLike'),
+    path('gByIDPuPatDel_RestaurantLike/<int:id>/',gByIDPuPatDel_RestaurantLike.as_view(),name='gByIDPuPatDel_RestaurantLike'),
 
     # MenuItemLike
     path('getPostMenuItemLike/', getPostMenuItemLike.as_view(),name='getPostMenuItemLike'),
@@ -22,5 +22,6 @@ urlpatterns=[
     # MenuItemSave
     path('getPostMenuItemSave', getPostMenuItemSave.as_view(), name='getPostMenuItemSave'),
     path('gByIDPuPatDel_MenuItemSave/<int:id>/',gByIDPuPatDel_MenuItemSave.as_view(),name='gByIDPuPatDel_MenuItemSave'),
+
 
 ]

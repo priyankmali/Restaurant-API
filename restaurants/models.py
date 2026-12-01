@@ -55,5 +55,5 @@ class MenuItemSave(models.Model):
     menu_item=models.ForeignKey(MenuItem,on_delete=models.CASCADE)
     created_at=models.DateTimeField(auto_now=True)
 
-
+ 
 

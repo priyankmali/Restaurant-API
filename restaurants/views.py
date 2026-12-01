@@ -5,8 +5,13 @@ from restaurants.models import*
 from restaurants.serializers import*
 from rest_framework import serializers
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
 # Create your views here.
+
+permission_classes = [IsAuthenticated]
+
+# Restaurant
 class getPostRestaurant(APIView):
 
     def get(self,reqeust):
@@ -151,7 +156,7 @@ class gByIDPuPatDel_RestaurantLike(APIView):
 
     def patch(self,request,id):
         restaurantLike=RestaurantLike.objects.get(pk=id)
-        ser=RestaurantLikeSerializer(restaurantLike,data=request.data,partila=True)
+        ser=RestaurantLikeSerializer(restaurantLike,data=request.data,partial=True)
         if ser.is_valid():
             ser.save()
             return Response({'data':ser.data},status=status.HTTP_201_CREATED)
