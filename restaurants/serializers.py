@@ -29,18 +29,21 @@ class RestaurantSerializer(serializers.ModelSerializer):
 # RestaurantLike
 class RestaurantLikeSerializer(serializers.ModelSerializer):
     class Meta:
-        model=RestaurantLike
+        model = RestaurantLike
         fields = '__all__'
+        read_only_fields = ['user','created_at']
 
 # MenuItemLike
 class MenuItemLikeSerializer(serializers.ModelSerializer):
     class Meta:
         model=MenuItemLike
         fields='__all__'
+        read_only_fields = ['user','created_at']
 
 #MenuItemSave
 class MenuItemSaveSerializer(serializers.ModelSerializer):
     class Meta:
         model=MenuItemSave
         fields='__all__'
+        read_only_fields = ['user','created_at']
 

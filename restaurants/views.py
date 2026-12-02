@@ -19,14 +19,6 @@ class getPostRestaurant(APIView):
         ser=RestaurantSerializer(restaurant,many=True)
         return Response({'data':ser.data}, status=status.HTTP_200_OK)
 
-    def post(self,request):
-        ser=RestaurantSerializer(data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
 class gByIDPuPatDel_Restaurant(APIView):
 
     def get(self,request,id):
@@ -37,32 +29,6 @@ class gByIDPuPatDel_Restaurant(APIView):
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
-    def put(self,request,id):
-        restaurant=Restaurant.objects.get(pk=id)
-        ser=RestaurantSerializer(restaurant,data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_200_OK)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
-    def patch(self,request,id):
-        restaurant=Restaurant.objects.get(pk=id)
-        ser=RestaurantSerializer(restaurant,data=request.data,partial=True)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_200_OK)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-            
-    def delete(self,reqeust,id):
-        try:
-            restaurant=Restaurant.objects.get(pk=id)
-            restaurant.delete()
-            return Response({'msg':'successfully deleted resturant..'},status=status.HTTP_200_OK)
-        except:
-            return Response({'msg':'Somethind is went wrong..'},status=status.HTTP_404_NOT_FOUND)
-
 # MenuItem class API------------------------------------------------------------------------------------------
 class getPostMenuItem(APIView):
 
@@ -70,14 +36,6 @@ class getPostMenuItem(APIView):
         menuItem=MenuItem.objects.all()
         ser=MenuItemSerializer(menuItem,many=True)
         return Response({'data':ser.data},status=status.HTTP_200_OK)
-
-    def post(self,reqeust):
-        ser=MenuItemSerializer(data=reqeust.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
 
 class gByIDPuPatDel_MenuItem(APIView):
 
@@ -89,38 +47,16 @@ class gByIDPuPatDel_MenuItem(APIView):
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
-    def put(self,request,id):
-        menuitem=MenuItem.objects.get(pk=id)
-        ser=MenuItemSerializer(menuitem,data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_200_OK)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
-    def patch(self,request,id):
-        menuitem=MenuItem.objects.get(pk=id)
-        ser=MenuItemSerializer(menuitem,data=request.data,partial=True)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_200_OK)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self,request,id):
-        try:
-            menuitem=MenuItem.objects.get(pk=id)
-            menuitem.delete()
-            return Response({'msg':'MenuItem Deleted Successfully..'},status=status.HTTP_200_OK)
-        except:
-            return Response({'msg':'Something is Went Wrong..'},status=status.HTTP_404_NOT_FOUND)
 
 # RestaurantLike -----------------------------------------------------------------------------------------------
 class getPostRestaurantLike(APIView):
 
+    permission_classes = [IsAuthenticated]
+
     def get(self,request):
         try:
-            restaurantLike=RestaurantLike.objects.all()
+            # restaurantLike=RestaurantLike.objects.all()
+            restaurantLike = RestaurantLike.objects.filter(user=request.user)
             ser=RestaurantLikeSerializer(restaurantLike,many=True)
             return Response({'data':ser.data},status=status.HTTP_200_OK)
         except:
@@ -129,13 +65,15 @@ class getPostRestaurantLike(APIView):
     def post(self,request):
         ser=RestaurantLikeSerializer(data=request.data)
         if ser.is_valid():
-            ser.save()
+            ser.save(user=request.user)
             return Response({'data':ser.data},status=status.HTTP_201_CREATED)
         else:
             return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
 
         
 class gByIDPuPatDel_RestaurantLike(APIView):
+
+    permission_classes = [IsAuthenticated]
 
     def get(self,request,id):
         try:
@@ -145,23 +83,6 @@ class gByIDPuPatDel_RestaurantLike(APIView):
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
-    def put(self,request,id):
-        restaurantLike=RestaurantLike.objects.get(pk=id)
-        ser=RestaurantLikeSerializer(restaurantLike,data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
-
-    def patch(self,request,id):
-        restaurantLike=RestaurantLike.objects.get(pk=id)
-        ser=RestaurantLikeSerializer(restaurantLike,data=request.data,partial=True)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
     def delete(self,reqeust,id):
         try:
@@ -174,24 +95,28 @@ class gByIDPuPatDel_RestaurantLike(APIView):
 # MenuItemLike -----------------------------------------------------------------------------------------------------
 class getPostMenuItemLike(APIView):
 
+    permission_classes =[IsAuthenticated]
+
     def get(self,request):
         try:
-            menuItemLike = MenuItemLike.objects.all()
+            # menuItemLike = MenuItemLike.objects.all()
+            menuItemLike = MenuItemLike.objects.filter(user=request.user)
             ser=MenuItemLikeSerializer(menuItemLike,many=True)
             return Response({'data':ser.data},status=status.HTTP_200_OK)
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
-    def post(self,reqeust):
-        ser=MenuItemLikeSerializer(data=self.request.data)
+    def post(self,request):
+        ser=MenuItemLikeSerializer(data=request.data)
         if ser.is_valid():
-            ser.save()
+            ser.save(user=request.user)
             return Response({'data':ser.data},status=status.HTTP_201_CREATED)
         else:
             return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
 
-
 class gByIDPuPatDel_MenuItemLike(APIView):
+
+    permission_classes = [IsAuthenticated]
 
     def get(self,reqeust,id):
         try:
@@ -200,25 +125,6 @@ class gByIDPuPatDel_MenuItemLike(APIView):
             return Response({'data':ser.data},status=status.HTTP_200_OK)
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
-
-    def put(self,reqeust,id):
-        menuItemLike=MenuItemLike.objects.get(pk=id)
-        ser=MenuItemLikeSerializer(menuItemLike,data=self.request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
-    def patch(self,reqeust,id):
-        menuItemLike=MenuItemLike.objects.get(pk=id)
-        ser=MenuItemLikeSerializer(menuItemLike,data=self.request.data,partial=True)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
 
     def delete(self,request,id):
         try:
@@ -231,10 +137,13 @@ class gByIDPuPatDel_MenuItemLike(APIView):
 # MenuItemSave -------------------------------------------------------------------------------------------------------
 class getPostMenuItemSave(APIView):
 
+    permission_classes = [IsAuthenticated]
+
     def get(self,request):
         try:
-            menuItemSave=MenuItemSave.objects.all()
-            ser=MenuItemSaveSerializer(menuItemSave)
+            # menuItemSave=MenuItemSave.objects.all()
+            menuItemSave = MenuItemSave.objects.filter(user=request.user)
+            ser=MenuItemSaveSerializer(menuItemSave,many=True)
             return Response({'data':ser.data},status=status.HTTP_200_OK)
         except:
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
@@ -242,12 +151,14 @@ class getPostMenuItemSave(APIView):
     def post(self,request):
         ser=MenuItemSaveSerializer(data=request.data)
         if ser.is_valid():
-            ser.save()
+            ser.save(user=request.user)
             return Response({'data':ser.data},status=status.HTTP_201_CREATED)
         else:
             return Response({'errors':ser.errors},status=status.HTTP_400_BAD_REQUEST)
 
 class gByIDPuPatDel_MenuItemSave(APIView):
+
+    permission_classes = [IsAuthenticated]
 
     def get(self,requesr,id):
         try:
@@ -257,23 +168,6 @@ class gByIDPuPatDel_MenuItemSave(APIView):
         except:
             return Response({'errors':ser.errors}, status=status.HTTP_404_NOT_FOUND)
 
-    def put(self,request,id):
-        menuItemSave=MenuItemSave.objects.get(pk=id)
-        ser=MenuItemSaveSerializer(menuItemSave,data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'data':ser.errors},status=status.HTTP_400_BAD_REQUEST)
-
-    def patch(self,request,id):
-        menuItemSave=MenuItemSave.objects.get(pk=id)
-        ser=MenuItemSaveSerializer(menuItemSave,data=request.data,partial=True)
-        if ser.is_valid():
-            ser.save()
-            return Response({'data':ser.data},status=status.HTTP_201_CREATED)
-        else:
-            return Response({'data':ser.errors},status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self,request,id):
         try:

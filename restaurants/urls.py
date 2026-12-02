@@ -20,7 +20,7 @@ urlpatterns=[
     path('gByIDPuPatDel_MenuItemLike/<int:id>/', gByIDPuPatDel_MenuItemLike.as_view(),name='gByIDPuPatDel_MenuItemLike'),
 
     # MenuItemSave
-    path('getPostMenuItemSave', getPostMenuItemSave.as_view(), name='getPostMenuItemSave'),
+    path('getPostMenuItemSave/', getPostMenuItemSave.as_view(), name='getPostMenuItemSave'),
     path('gByIDPuPatDel_MenuItemSave/<int:id>/',gByIDPuPatDel_MenuItemSave.as_view(),name='gByIDPuPatDel_MenuItemSave'),
 
 
