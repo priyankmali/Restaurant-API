@@ -7,18 +7,26 @@ from rest_framework import serializers
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+# Caches packeges 
+from django.views.decorators.cache import cache_page
+from django.utils.decorators import method_decorator
+
 # Create your views here.
 
 permission_classes = [IsAuthenticated]
 
 # Restaurant
+@method_decorator(cache_page(60 * 5), name='dispatch') #cache implement
 class getPostRestaurant(APIView):
 
     def get(self,reqeust):
+        print("Restaurant API view executed")
+
         restaurant=Restaurant.objects.all()
         ser=RestaurantSerializer(restaurant,many=True)
         return Response({'data':ser.data}, status=status.HTTP_200_OK)
 
+@method_decorator(cache_page(60 * 5), name='dispatch') #cache implement
 class gByIDPuPatDel_Restaurant(APIView):
 
     def get(self,request,id):
@@ -30,6 +38,7 @@ class gByIDPuPatDel_Restaurant(APIView):
             return Response({'errors':ser.errors},status=status.HTTP_404_NOT_FOUND)
 
 # MenuItem class API------------------------------------------------------------------------------------------
+@method_decorator(cache_page(60 * 5), name='dispatch') #cache implement
 class getPostMenuItem(APIView):
 
     def get(self,request):
@@ -37,6 +46,7 @@ class getPostMenuItem(APIView):
         ser=MenuItemSerializer(menuItem,many=True)
         return Response({'data':ser.data},status=status.HTTP_200_OK)
 
+@method_decorator(cache_page(60 * 5), name='dispatch') #cache implement
 class gByIDPuPatDel_MenuItem(APIView):
 
     def get(self,request,id):
@@ -178,8 +188,59 @@ class gByIDPuPatDel_MenuItemSave(APIView):
             return Response({'msg':'Something is went wrong..'},status=status.HTTP_404_NOT_FOUND)
 
         
+# Restaurant session view-------------------------------------------------------------------------------------------------
+class RecentlyViewedRestaurantView(APIView):
 
+    # post method api
+    def post(self, request, id):
+        try:
+            restaurant = Restaurant.objects.get(pk=id)
 
+            recently_viewed = request.session.get('recently_viewed_restaurants', [])
+
+            if id in recently_viewed:
+                recently_viewed.remove(id)
+
+            recently_viewed.insert(0, id)
+
+            request.session['recently_viewed_restaurants'] = recently_viewed[:5]
+
+            return Response({'message': 'Restaurant added to recently viewed.','recently_viewed': recently_viewed[:5]}, status=status.HTTP_200_OK)
+
+        except Restaurant.DoesNotExist:
+            return Response({'error': 'Restaurant not found.'},status=status.HTTP_404_NOT_FOUND)
+
+    # get method api
+    def get(self, request):
+        recently_viewed = request.session.get('recently_viewed_restaurants', [])
+
+        restaurants = Restaurant.objects.filter(id__in=recently_viewed)
+
+        ser = RestaurantSerializer(restaurants, many=True)
+
+        return Response({'recently_viewed_restaurants': ser.data}, status=status.HTTP_200_OK)
+
+# Restaurant Cookies class ---------------------------------------------------------------------------------------
+class RestaurantPreferenceCookieView(APIView):
+
+    #post method api
+    def post(self, request):
+        category = request.data.get('category')
+
+        if not category:
+            return Response({'error': 'Category is required.'},status=status.HTTP_400_BAD_REQUEST)
+
+        response = Response({'message': 'Restaurant preference saved successfully.','category': category}, status=status.HTTP_200_OK)
+
+        response.set_cookie(key='preferred_restaurant_category',value=category,max_age=60 * 60 * 24 * 30,httponly=True,samesite='Lax')
+
+        return response
+
+    #get method api
+    def get(self, request):
+        category = request.COOKIES.get('preferred_restaurant_category')
+
+        return Response({'preferred_category': category}, status=status.HTTP_200_OK)
 
 
 
