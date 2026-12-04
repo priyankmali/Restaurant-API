@@ -1,5 +1,28 @@
-.git
-__pycache__
+# Git
+.git/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+
+# Database
 db.sqlite3
+
+# Virtual Environment
 myvenv/
+venv/
+env/
+
+# Environment Variables / SMTP Credentials
 .env
+.env.*
+
+# Media Files
+media/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
